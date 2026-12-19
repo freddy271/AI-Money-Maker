@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website Sales Desk</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="nav">
+  <div class="brand">Sales Desk</div>
+  <button data-view="dashboard" class="active">Dashboard</button>
+  <button data-view="leads">Leads &amp; calls</button>
+  <button data-view="finder">Find businesses</button>
+  <button data-view="email">Email</button>
+  <button data-view="invoices">Invoices</button>
+  <button data-view="settings">Settings</button>
+  <div class="nav-foot">Data is saved in this browser.<br>Back it up in Settings.</div>
+</aside>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="view-dashboard" class="view active">
+    <h1>Dashboard</h1>
+    <div class="stats" id="stats"></div>
+    <div class="grid2">
+      <div class="card"><h2>Follow-ups due</h2><div id="due-list"></div></div>
+      <div class="card"><h2>Recent activity</h2><div id="activity-list"></div></div>
+    </div>
+  </section>
+
+  <!-- LEADS -->
+  <section id="view-leads" class="view">
+    <div class="head-row">
+      <h1>Leads &amp; calls</h1>
+      <button class="primary" id="btn-new-lead">+ Add lead</button>
+    </div>
+    <div class="filters">
+      <input id="lead-search" placeholder="Search name, city, phone…">
+      <select id="lead-status-filter"><option value="">All statuses</option></select>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Business</th><th>Contact</th><th>Status</th><th>Calls</th><th>Last contact</th><th>Follow up</th><th></th></tr></thead>
+      <tbody id="lead-rows"></tbody>
+    </table>
+    <p class="empty" id="lead-empty">No leads yet. Add one, or use <b>Find businesses</b>.</p>
+  </section>
+
+  <!-- FINDER -->
+  <section id="view-finder" class="view">
+    <h1>Find businesses to call</h1>
+    <p class="muted">Searches OpenStreetMap (free, no account). Businesses <b>without a website</b> are your best prospects. Data can be incomplete, so always check the number before calling.</p>
+    <div class="card finder-form">
+      <label>City or area<input id="f-city" placeholder="e.g. Oslo, Austin TX, Leeds"></label>
+      <label>Business type
+        <select id="f-type"></select>
+      </label>
+      <label class="chk"><input type="checkbox" id="f-nosite" checked> Only show businesses with no website</label>
+      <label class="chk"><input type="checkbox" id="f-phone"> Only show businesses with a phone number</label>
+      <button class="primary" id="f-go">Search</button>
+    </div>
+    <div id="f-status" class="muted"></div>
+    <table class="tbl" id="f-table" hidden>
+      <thead><tr><th>Business</th><th>Phone</th><th>Email</th><th>Address</th><th>Website</th><th></th></tr></thead>
+      <tbody id="f-rows"></tbody>
+    </table>
+  </section>
+
+  <!-- EMAIL -->
+  <section id="view-email" class="view">
+    <h1>Email</h1>
+    <div class="grid2">
+      <div class="card">
+        <h2>Write</h2>
+        <label>To lead<select id="e-lead"></select></label>
+        <label>To address<input id="e-to" placeholder="name@business.com"></label>
+        <label>Template<select id="e-template"></select></label>
+        <label>Subject<input id="e-subject"></label>
+        <label>Message<textarea id="e-body" rows="12"></textarea></label>
+        <div class="btns">
+          <button class="primary" id="e-gmail">Open in Gmail</button>
+          <button id="e-mailto">Open in mail app</button>
+          <button id="e-copy">Copy text</button>
+        </div>
+        <p class="muted small">Opening the email logs it on the lead. You still press Send yourself, so nothing goes out by accident.</p>
+      </div>
+      <div class="card">
+        <h2>Templates</h2>
+        <p class="muted small">Placeholders: {business}, {contact}, {city}, {myname}, {mycompany}, {myphone}, {myemail}, {demolink}</p>
+        <div id="tpl-list"></div>
+        <button id="btn-new-tpl">+ New template</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- INVOICES -->
+  <section id="view-invoices" class="view">
+    <div class="head-row">
+      <h1>Invoices</h1>
+      <button class="primary" id="btn-new-inv">+ New invoice</button>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>No.</th><th>Client</th><th>Date</th><th>Due</th><th>Total</th><th>Status</th><th></th></tr></thead>
+      <tbody id="inv-rows"></tbody>
+    </table>
+    <p class="empty" id="inv-empty">No invoices yet.</p>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view">
+    <h1>Settings</h1>
+    <div class="grid2">
+      <div class="card">
+        <h2>Your details (used on invoices and emails)</h2>
+        <form id="settings-form">
+          <label>Your name<input name="myname"></label>
+          <label>Company name<input name="mycompany"></label>
+          <label>Email<input name="myemail" type="email"></label>
+          <label>Phone<input name="myphone"></label>
+          <label>Address<textarea name="myaddress" rows="3"></textarea></label>
+          <label>Org / tax number<input name="taxid"></label>
+          <label>Payment details (bank account, PayPal, etc.)<textarea name="payment" rows="3"></textarea></label>
+          <div class="row3">
+            <label>Currency<input name="currency" placeholder="USD"></label>
+            <label>Tax / VAT %<input name="taxrate" type="number" step="0.01"></label>
+            <label>Days to pay<input name="terms" type="number"></label>
+          </div>
+          <label>Default demo link<input name="demolink" placeholder="https://…"></label>
+          <button class="primary" type="submit">Save</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Backup</h2>
+        <p class="muted">Everything is stored in this browser only. Download a backup regularly, and use it to move to another computer.</p>
+        <div class="btns">
+          <button id="btn-export">Download backup</button>
+          <label class="filebtn">Restore backup<input type="file" id="file-import" accept=".json"></label>
+        </div>
+        <h2 style="margin-top:24px">Import leads from CSV</h2>
+        <p class="muted small">Columns (header row): name, contact, phone, email, city, website, notes</p>
+        <label class="filebtn">Import CSV<input type="file" id="file-csv" accept=".csv"></label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<!-- PRINT AREA -->
+<div id="print-area"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
