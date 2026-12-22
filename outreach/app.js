@@ -251,7 +251,7 @@ $('lf').addEventListener('submit', async v => {
   v.preventDefault(); $('lb').disabled = true; $('lm').textContent = 'Sending';
   const { error } = await db.auth.signInWithOtp({ email: $('le').value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
   $('lb').disabled = false;
-  $('lm').textContent = !error || /signups? not allowed/i.test(error.message) ? 'If that address has access, a link is on its way. It can take a minute.' : /rate|seconds/i.test(error.message) ? 'Too many links were requested. Wait an hour, then try again.' : problem(error);
+  $('lm').textContent = !error ? 'A link is on its way. It can take a minute, so check spam too.' : error.code === 'otp_disabled' || /signups? not allowed/i.test(error.message) ? 'No email was sent, because there is no account for that address. Check for a typo, or use the email your account was made with.' : /rate|seconds/i.test(error.message) ? 'Too many links were requested. Wait an hour, then try again.' : problem(error);
 });
 function signedOut(msg) { D = null; $('app').hidden = true; $('sign').hidden = true; $('main').innerHTML = $('nav').innerHTML = $('dlg').innerHTML = ''; if ($('dlg').open) $('dlg').close(); $('login').hidden = false; $('status').textContent = 'Sign in to see your leads.'; if (msg) $('lm').textContent = msg; }
 async function start() {
