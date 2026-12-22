@@ -26,7 +26,7 @@ async function load() {
   let set = ok(await db.from('automation_settings').select('*').maybeSingle());
   if (!set) set = ok(await db.from('automation_settings').insert({ business_types: TYPES }).select().single());
   const [biz, out, mail, sites, items, dnc, log] = await Promise.all([
-    all(() => db.from('businesses').select('id,name,category,city,email,phone,website,notes,stage,stage_changed_at,email_source,no_website_evidence').order('created_at', { ascending: false }).order('id')),
+    all(() => db.from('businesses').select('id,name,contact_name,lead_source,category,city,email,phone,website,notes,stage,stage_changed_at,email_source,no_website_evidence').order('created_at', { ascending: false }).order('id')),
     all(() => db.from('outbox').select('*').order('created_at').order('id')),
     all(() => db.from('emails').select('id,business_id,counterpart_email,subject,body,sent_at,handled_at,reply_guess').eq('direction', 'received').order('sent_at', { ascending: false }).order('id')),
     all(() => db.from('projects').select('id,business_id,name,site_step,site_url').not('site_step', 'is', null).order('created_at', { ascending: false }).order('id')),
@@ -62,11 +62,6 @@ function ago(d) {
 }
 
 /* ---------- email wording ---------- */
-const sign = s => `${s.sender_name}\n${s.postal_address}`;
-const WORDS = {
-  first: (b, s) => ({ subject: `A website for ${b.name}`, body: `Hi there,\n\nI'm ${s.sender_name}, and I build simple websites for small businesses. I looked for a website for ${b.name} and couldn't find one. If you already have one, sorry for the mix-up.\n\nWould you like me to build you one? It would be a single page with your services, hours, phone number and a map. The price is $${s.site_price}, paid only after you've seen the finished page and want to keep it.\n\nIf you're interested, reply "yes" and I'll send a few short questions.\n\n${sign(s)}\n\nThis is an advertisement for my web design service. If you don't want to hear from me again, reply "no" and I won't email you again.` }),
-  answer: (b, s) => ({ subject: `Re: A website for ${b.name}`, body: `Hi,\n\nThanks for getting back to me. A one-page site is $${s.site_price}, paid only after you have seen it and want to keep it.\n\nWould you like me to go ahead and build it?\n\n${sign(s)}` })
-};
 function ready() {
   if (D.set.sender_name.trim() && D.set.postal_address.trim()) return true;
   throw new Error('Add your name and postal address in Settings first. US law requires both in these emails.');
@@ -98,7 +93,7 @@ const V = {
   approve() {
     const w = waiting(), k = queued();
     return `<h2>Emails to approve</h2><p class="sub">Read each one and change anything you like. Approved emails wait in line until sending is connected.</p>
-    ${w.map(d => { const b = biz(d.business_id); return `<article class="mail"><div class="row sp"><div><h3>${e(b.name)}</h3><span class="meta">${place(b)}, ${e(d.to_email)}</span><br><span class="meta">Email found: ${e(b.email_source || 'source not recorded')}. No website: ${e(b.no_website_evidence || 'check not recorded')}.</span></div><span class="tag">${KIND[d.kind]}</span></div><label>Subject<input id="s-${d.id}" data-d="${d.id}" data-f="subject" value="${e(d.subject)}"></label><label>Message<textarea id="b-${d.id}" data-d="${d.id}" data-f="body" rows="11">${e(d.body)}</textarea></label><div class="row">${btn('ok', 'Approve', d.id, 'p')}${btn('skip', 'Skip this one', d.id)}${btn('dnc', 'Never contact', b.id, 'r')}</div></article>`; }).join('') || '<p class="empty">No emails waiting. Open a lead and press Write email to draft one.</p>'}
+    ${w.map(d => { const b = biz(d.business_id); return `<article class="mail"><div class="row sp"><div><h3>${e(b.name)}</h3><span class="meta">${place(b)}, ${e(d.to_email)}</span><br><span class="meta">Email found: ${e(b.email_source || 'source not recorded')}. No website: ${e(b.no_website_evidence || 'check not recorded')}.</span></div><span class="tag">${KIND[d.kind]}</span></div><label>Subject<input id="s-${d.id}" data-d="${d.id}" data-f="subject" value="${e(d.subject)}"></label><label>Message<textarea id="b-${d.id}" data-d="${d.id}" data-f="body" rows="11">${e(d.body)}</textarea></label><div class="row">${btn('ok', 'Approve', d.id, 'p')}${d.kind === 'answer' ? '' : btn('fresh', 'Use current wording', d.id)}${btn('skip', 'Skip this one', d.id)}${btn('dnc', 'Never contact', b.id, 'r')}</div></article>`; }).join('') || '<p class="empty">No emails waiting. Open a lead and press Write email to draft one.</p>'}
     <h2 style="margin-top:28px">Approved, not sent</h2>${k.length ? `<ul class="list">${k.map(d => `<li><div><h3>${e(biz(d.business_id).name)}</h3><small>${e(d.subject)}</small></div>${btn('back', 'Take back', d.id)}</li>`).join('')}</ul>` : '<p class="empty">Nothing in line.</p>'}`;
   },
   replies() {
@@ -117,7 +112,7 @@ const V = {
   settings() {
     const s = D.set, f = (k, t, x = '') => `<label>${t}<input id="set-${k}" data-s="${k}" value="${e(s[k])}" ${x}></label>`;
     const types = [...new Set([...TYPES, ...s.business_types])];
-    return `<h2>Settings</h2><p class="sub">Changes save when you leave a box.</p><div class="two"><section><h3>Your details</h3><div class="grid" style="margin:12px 0 26px">${f('sender_name', 'Name on emails')}${f('postal_address', 'Postal address')}${f('site_price', 'Price of a site ($)', 'type="number" min="0"')}${f('follow_up_days', 'Days before a follow-up', 'type="number" min="1" max="60"')}</div>
+    return `<h2>Settings</h2><p class="sub">Changes save when you leave a box.</p><div class="two"><section><h3>Your details</h3><div class="grid" style="margin:12px 0 26px">${f('sender_name', 'Name on emails')}${f('postal_address', 'Postal address')}${f('site_price', 'Price of a site ($)', 'type="number" min="0"')}${f('yearly_fee', 'Yearly hosting fee ($)', 'type="number" min="0"')}${f('follow_up_days', 'Days before a follow-up', 'type="number" min="1" max="60"')}</div>
     <h3>Who to look for</h3><div class="grid" style="margin:12px 0 8px">${f('area', 'Area')}${f('daily_cap', 'Most emails per day (up to 50)', 'type="number" min="0" max="50"')}</div>${types.map((t, i) => `<label class="ck"><input type="checkbox" id="t-${i}" data-t="${e(t)}"${s.business_types.includes(t) ? ' checked' : ''}>${e(t)}</label>`).join('')}</section>
     <section><h3>What runs by itself</h3><p class="note" style="margin-top:12px">These jobs are not connected yet. Your choices are saved for when they are.</p>${[['run_find', 'Find businesses'], ['run_email', 'Send approved emails'], ['run_follow_up', 'Write follow-ups, one per business'], ['run_build', 'Build sites after a yes']].map(a => `<label class="ck"><input type="checkbox" id="w-${a[0]}" data-w="${a[0]}"${s[a[0]] ? ' checked' : ''}><span>${a[1]}</span></label>`).join('')}
     <label style="margin-top:20px">Emails I approve myself<select id="set-approval" data-s="approval">${opts([['every', 'Every email'], ['first_only', 'First emails, follow-ups send themselves']], s.approval)}</select></label></section></div><div style="margin-top:32px">${btn('out', 'Sign out')}</div>`;
@@ -151,11 +146,30 @@ const setMail = (id, v) => put('outbox', id, v);
 const field = (id, f) => $(`${f === 'subject' ? 's' : 'b'}-${id}`)?.value;
 const A = {
   async pause() { const paused = !D.set.paused; ok(await db.from('automation_settings').update({ paused }).eq('owner_id', D.set.owner_id).select('owner_id').single()); return [paused ? 'Everything is paused.' : 'Open again.']; },
-  async ok(id) { await setMail(id, { subject: field(id, 'subject'), body: field(id, 'body'), status: 'approved' }); return ['Approved.', () => setMail(id, { status: 'waiting' })]; },
+  async ok(id) {
+    if (/\[[^\]\n]+\]/.test(field(id, 'subject') + field(id, 'body'))) throw new Error('Fill in the part in [brackets] first.');
+    await setMail(id, { subject: field(id, 'subject'), body: field(id, 'body'), status: 'approved' });
+    return ['Approved.', () => setMail(id, { status: 'waiting' })];
+  },
   async back(id) { await setMail(id, { status: 'waiting' }); return ['Moved back to approval.']; },
   async skip(id) { await setMail(id, { status: 'skipped' }); return ['Skipped.', () => setMail(id, { status: 'waiting' })]; },
   async dnc(id) { ok(await db.rpc('block_business', { p_business: id, p_reason: 'Blocked in the dashboard' })); $('dlg').close(); return [`${biz(id).name} will never be emailed.`]; },
-  async yes(id) { ok(await db.rpc('start_site', { p_business: id })); $('dlg').close(); return [`Started a site for ${biz(id).name}.`]; },
+  async yes(id) {
+    const b = biz(id), m = D.mail.find(x => x.business_id === id), to = m?.counterpart_email || b.email;
+    ok(await db.rpc('start_site', { p_business: id })); $('dlg').close();
+    if (!to || !D.set.sender_name.trim() || !D.set.postal_address.trim()) return [`Started a site for ${b.name}. No email was drafted, because an address or your details are missing.`];
+    ok(await db.from('outbox').insert({ business_id: id, kind: 'answer', to_email: to, ...EMAILS.yes(b, D.set) }));
+    return [`Started a site for ${b.name}. The questions for them are under Approve.`];
+  },
+  async follow(id) {
+    ready(); const b = biz(id); if (!b.email) throw new Error('Add an email address first.');
+    ok(await db.from('outbox').insert({ business_id: id, kind: 'follow_up', to_email: b.email, ...EMAILS.follow_up(b, D.set) }));
+    $('dlg').close(); return ['Follow-up drafted. Check it under Approve.'];
+  },
+  async fresh(id) {
+    ready(); await saving; const o = D.out.find(x => x.id === id), old = { subject: o.subject, body: o.body };
+    await setMail(id, EMAILS[o.kind](biz(o.business_id), D.set)); return ['Replaced with the current wording.', () => setMail(id, old)];
+  },
   async no(id) {
     ok(await db.from('outbox').update({ status: 'skipped' }).eq('business_id', id).in('status', ['waiting', 'approved']));
     ok(await db.from('emails').update({ handled_at: new Date().toISOString() }).eq('business_id', id).eq('direction', 'received').is('handled_at', null));
@@ -164,7 +178,7 @@ const A = {
   async ans(id) {
     ready(); const m = D.mail.find(x => x.id === id), b = biz(m.business_id), to = m.counterpart_email || b.email;
     if (!to) throw new Error('This reply has no email address to answer.');
-    ok(await db.from('outbox').insert({ business_id: b.id, kind: 'answer', to_email: to, ...WORDS.answer(b, D.set) }));
+    ok(await db.from('outbox').insert({ business_id: b.id, kind: 'answer', to_email: to, ...EMAILS.answer(b, D.set) }));
     await put('emails', id, { handled_at: new Date().toISOString() });
     if (stage(b) !== 'yes' && b.stage !== 'interested') await put('businesses', b.id, { stage: 'interested' });
     return ['Answer drafted. Check it under Approve.'];
@@ -172,7 +186,7 @@ const A = {
   async write(id) {
     await saveLead(id); ready(); const b = biz(id), to = $('l-email').value.trim();
     if (!to) throw new Error('Add an email address first.');
-    ok(await db.from('outbox').insert({ business_id: id, kind: 'first', to_email: to, ...WORDS.first({ ...b, name: $('l-name').value.trim() }, D.set) }));
+    ok(await db.from('outbox').insert({ business_id: id, kind: 'first', to_email: to, ...EMAILS.first(typed(b), D.set) }));
     if (['new_lead', 'researching'].includes(b.stage)) await put('businesses', id, { stage: 'ready_to_contact' });
     $('dlg').close(); return ['Email drafted. Check it under Approve.'];
   },
@@ -180,6 +194,7 @@ const A = {
   async next(id) { return step(id, 1); },
   async redo(id) { return step(id, 0); }
 };
+const typed = b => ({ ...b, name: $('l-name').value.trim(), category: $('l-category').value.trim(), city: $('l-city').value.trim() });
 async function step(id, fwd) {
   const x = D.sites.find(s => s.id === id), i = fwd ? STEPS.findIndex(s => s[0] === x.site_step) + 1 : 1, s = STEPS[i];
   await put('projects', id, { site_step: s[0], status: s[2] });
@@ -194,8 +209,8 @@ async function saveLead(id) {
 }
 function show(id) {
   const b = id ? biz(id) : {}, s = id ? stage(b) : '', f = (k, t, x = '') => `<label>${t}<input id="l-${k}" value="${e(b[k])}" ${x}></label>`;
-  const canWrite = s === 'found' && !D.out.some(o => o.business_id === id && o.kind === 'first' && o.status !== 'skipped');
-  $('dlg').innerHTML = `<h2>${id ? e(b.name) : 'Add a business'}</h2><p class="sub">${id ? `${STAGE[s]}. Last moved ${ago(b.stage_changed_at).toLowerCase()}.` : 'Only add an email address the business published itself.'}</p><div style="display:grid;gap:14px">${f('name', 'Name')}<div class="grid">${f('category', 'Type')}${f('city', 'City')}${f('email', 'Email', 'type="email"')}${f('phone', 'Phone')}${f('email_source', 'Where the email was found')}${f('no_website_evidence', 'How you checked for a website')}</div><label>Notes<textarea id="l-notes" rows="3">${e(b.notes)}</textarea></label><div class="row">${btn('save', 'Save', id, canWrite ? '' : 'p')}${canWrite ? btn('write', 'Write email', id, 'p') : ''}${id && !['yes', 'live', 'dnc'].includes(s) ? btn('yes', 'They said yes', id) : ''}${id && s !== 'dnc' ? btn('dnc', 'Never contact', id, 'r') : ''}${btn('close', 'Close')}</div><p id="l-msg" role="alert"></p></div>`;
+  const canFollow = s === 'contacted' && !D.out.some(o => o.business_id === id && o.kind === 'follow_up' && o.status !== 'skipped'), canWrite = s === 'found' && !D.out.some(o => o.business_id === id && o.kind === 'first' && o.status !== 'skipped');
+  $('dlg').innerHTML = `<h2>${id ? e(b.name) : 'Add a business'}</h2><p class="sub">${id ? `${STAGE[s]}. Last moved ${ago(b.stage_changed_at).toLowerCase()}.` : 'Only add an email address the business published itself.'}</p><div style="display:grid;gap:14px">${f('name', 'Name')}<div class="grid">${f('category', 'Type')}${f('city', 'City')}${f('email', 'Email', 'type="email"')}${f('phone', 'Phone')}${f('email_source', 'Where the email was found')}${f('no_website_evidence', 'How you checked for a website')}</div><label>Notes<textarea id="l-notes" rows="3">${e(b.notes)}</textarea></label><div class="row">${btn('save', 'Save', id, canWrite ? '' : 'p')}${canWrite ? btn('write', 'Write email', id, 'p') : ''}${canFollow ? btn('follow', 'Write follow-up', id) : ''}${id && !['yes', 'live', 'dnc'].includes(s) ? btn('yes', 'They said yes', id) : ''}${id && s !== 'dnc' ? btn('dnc', 'Never contact', id, 'r') : ''}${btn('close', 'Close')}</div><p id="l-msg" role="alert"></p></div>`;
   if (!$('dlg').open) $('dlg').showModal();
 }
 function problem(x) {
